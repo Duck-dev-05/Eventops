@@ -1,15 +1,16 @@
 {
   "name": "eventops",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "sync:version": "node scripts/sync-app-version.mjs",
+    "build": "npm run sync:version && tsc && vite build",
     "test": "node --experimental-strip-types --test src/services/*.test.mjs",
     "verify:supabase:staging": "node scripts/verify-supabase-staging.mjs",
     "preview": "vite preview",
-    "tauri": "tauri",
+    "tauri": "npm run sync:version && tauri",
     "tauri:build:signed:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-signed-windows.ps1"
   },
   "dependencies": {
