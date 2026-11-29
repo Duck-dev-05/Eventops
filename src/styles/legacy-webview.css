@@ -1,0 +1,79 @@
+/*
+ * Compatibility presentation for older Chromium-based WebViews.
+ * Loaded globally, but only activated when color-mix() is unavailable.
+ * Keep surfaces opaque and use the shared theme tokens instead of modern
+ * color composition and blur effects.
+ */
+.legacy-webview *,
+.legacy-webview *::before,
+.legacy-webview *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none;
+}
+
+.legacy-webview .profile__menu,
+.legacy-webview .modal,
+.legacy-webview .palette,
+.legacy-webview .toast,
+.legacy-webview .auth__card,
+.legacy-webview .masthead,
+.legacy-webview .inspector {
+  background: var(--bg-elevated);
+}
+
+.legacy-webview .btn--danger,
+.legacy-webview .badge--danger,
+.legacy-webview .auth__error {
+  border-color: var(--danger);
+}
+
+.legacy-webview .card--interactive:hover,
+.legacy-webview .dash-kpi:hover {
+  border-color: var(--accent);
+}
+
+.legacy-webview .text-input:focus,
+.legacy-webview .text-input:focus-visible,
+.legacy-webview .select select:focus,
+.legacy-webview .sort-select:focus,
+.legacy-webview .search-input:focus-within {
+  box-shadow: 0 0 0 2px var(--accent-border);
+}
+
+.legacy-webview .dash-card--empty > .empty-state {
+  flex: 1;
+  justify-content: center;
+}
+
+.legacy-webview .display-card--disconnected::before {
+  background: var(--border-strong);
+  opacity: 1;
+}
+
+.legacy-webview .dash-alert,
+.legacy-webview .dash-kpi,
+.legacy-webview .dash-card--live,
+.legacy-webview .inspector__section--live {
+  background: var(--bg-surface);
+}
+
+.legacy-webview .dash-cue--next,
+.legacy-webview .nav-pill--active,
+.legacy-webview .chip--active,
+.legacy-webview .palette__item--active {
+  background: var(--accent-muted);
+}
+
+.legacy-webview .badge--live,
+.legacy-webview .badge--success {
+  border-color: var(--success);
+}
+
+.legacy-webview .badge--upcoming {
+  border-color: var(--accent);
+}
+
+.legacy-webview .badge--warning {
+  border-color: var(--warning);
+}

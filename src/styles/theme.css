@@ -1,0 +1,306 @@
+/* ============================================================
+   EventOps — Design Tokens & Base
+   Unified studio control-deck token system.
+   Every color theme is applied via <html data-theme="...">
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- Surfaces (back -> front) ---------- */
+  --bg-app: #06080d;
+  --bg-inset: #090c12;       /* header / inspector rails */
+  --bg-base: #0c1018;        /* main canvas */
+  --bg-surface: #121722;     /* cards */
+  --bg-elevated: #181e2c;    /* inputs, popovers */
+  --bg-hover: rgba(255, 255, 255, 0.048);
+  --bg-pressed: rgba(255, 255, 255, 0.08);
+  --bg-overlay: rgba(4, 6, 10, 0.72);
+
+  /* ---------- Ambient light & texture ---------- */
+  --ambient-glow:
+    radial-gradient(960px 520px at 82% -10%, rgba(100, 139, 255, 0.12), transparent 64%),
+    radial-gradient(640px 440px at 8% 105%, rgba(140, 120, 255, 0.07), transparent 62%);
+  --grid-line: rgba(255, 255, 255, 0.025);
+  --surface-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.036) 0%, rgba(255, 255, 255, 0) 48%);
+  --card-edge: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.03) 36%,
+    rgba(255, 255, 255, 0.012) 70%,
+    rgba(116, 150, 255, 0.14) 100%
+  );
+  --card-bg:
+    var(--surface-sheen) padding-box,
+    linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
+    var(--card-edge) border-box;
+
+  /* ---------- Accent ---------- */
+  --accent: #648bff;
+  --accent-hover: #88a7ff;
+  --accent-strong: #4b74ec;
+  --accent-2: #9c8cff;
+  --accent-muted: rgba(100, 139, 255, 0.14);
+  --accent-border: rgba(100, 139, 255, 0.38);
+  --accent-foreground: #ffffff;
+  --accent-gradient: linear-gradient(135deg, #86a9ff 0%, #5c81f5 52%, #8e7cf7 100%);
+  --accent-text-gradient: linear-gradient(92deg, #d0dfff 0%, #dcd3ff 100%);
+  --accent-glow-bg: linear-gradient(92deg, rgba(100, 139, 255, 0.2) 0%, rgba(156, 140, 255, 0.05) 100%);
+
+  /* ---------- Text ---------- */
+  --text-primary: #f4f6fa;
+  --text-secondary: #a9b2c3;
+  --text-tertiary: #757f91;
+  --text-disabled: #48505f;
+  --text-on-accent: #ffffff;
+
+  /* ---------- Borders ---------- */
+  --border: rgba(186, 200, 224, 0.085);
+  --border-strong: rgba(186, 200, 224, 0.15);
+  --border-accent: rgba(100, 139, 255, 0.44);
+  --border-top: rgba(255, 255, 255, 0.1);
+
+  /* ---------- Status ---------- */
+  --success: #3ecf8e;
+  --success-muted: rgba(62, 207, 142, 0.13);
+  --warning: #e5b65f;
+  --warning-muted: rgba(229, 182, 95, 0.13);
+  --danger: #f2746f;
+  --danger-muted: rgba(242, 116, 111, 0.13);
+  --destructive: #f2746f;
+  --neutral-muted: rgba(255, 255, 255, 0.06);
+
+  /* ---------- Radii ---------- */
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius: 11px;
+  --radius-lg: 15px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.14);
+  --shadow-2: 0 18px 40px -16px rgba(0, 0, 0, 0.72), 0 4px 12px rgba(0, 0, 0, 0.24);
+  --shadow-3: 0 40px 96px -18px rgba(0, 0, 0, 0.84), 0 6px 16px rgba(0, 0, 0, 0.34);
+  --shadow-glow: 0 12px 38px -14px rgba(100, 139, 255, 0.5);
+  --ring: 0 0 0 2px var(--bg-base), 0 0 0 4px rgba(100, 139, 255, 0.55);
+
+  /* ---------- Typography ---------- */
+  --font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system,
+    BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Inter", "Segoe UI", -apple-system,
+    BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas, monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.125rem;
+  --tracking-tight: -0.02em;
+  --tracking-tighter: -0.034em;
+  --tracking-wide: 0.09em;
+
+  /* ---------- Spacing ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 44px;
+
+  /* ---------- Motion ---------- */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition: 150ms var(--ease);
+
+  /* ---------- Shell Layout ---------- */
+  --header-height: 56px;
+  --nav-height: 44px;
+  --sidebar-width: 248px;
+  --topbar-height: 60px;
+  --inspector-width: 316px;
+  --content-max: 1420px;
+  --content-pad-x: 28px;
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  font-feature-settings: "cv05", "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scrollbar-color: rgba(160, 177, 205, 0.22) transparent;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  background: var(--bg-app);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+input,
+textarea,
+select,
+[contenteditable] {
+  user-select: text;
+}
+
+#root {
+  height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---------- Theme variants ---------- */
+
+[data-theme="midnight"] {
+  --bg-app: #06050b;
+  --bg-inset: #090812;
+  --bg-base: #0c0a15;
+  --bg-surface: #131121;
+  --bg-elevated: #1a182b;
+  --ambient-glow:
+    radial-gradient(960px 540px at 84% -12%, rgba(143, 123, 255, 0.17), transparent 62%),
+    radial-gradient(640px 440px at 6% 106%, rgba(224, 124, 255, 0.08), transparent 62%);
+  --card-edge: linear-gradient(165deg, rgba(190, 172, 255, 0.18) 0%, rgba(255, 255, 255, 0.035) 34%, rgba(255, 255, 255, 0.014) 68%, rgba(224, 124, 255, 0.2) 100%);
+  --accent: #8f7bff;
+  --accent-hover: #a99aff;
+  --accent-strong: #7460f0;
+  --accent-2: #e07cff;
+  --accent-muted: rgba(143, 123, 255, 0.15);
+  --accent-border: rgba(143, 123, 255, 0.42);
+  --accent-gradient: linear-gradient(135deg, #b1a3ff 0%, #7a62f2 52%, #d877ff 100%);
+  --accent-text-gradient: linear-gradient(92deg, #ddd6ff 0%, #f6d4ff 100%);
+  --accent-glow-bg: linear-gradient(92deg, rgba(143, 123, 255, 0.22) 0%, rgba(224, 124, 255, 0.05) 100%);
+  --border-accent: rgba(143, 123, 255, 0.42);
+  --shadow-glow: 0 12px 38px -14px rgba(143, 123, 255, 0.58);
+  --ring: 0 0 0 2px var(--bg-base), 0 0 0 4px rgba(143, 123, 255, 0.55);
+}
+
+[data-theme="aurora"] {
+  --bg-app: #03080a;
+  --bg-inset: #050f13;
+  --bg-base: #071418;
+  --bg-surface: #0c1d22;
+  --bg-elevated: #13272c;
+  --ambient-glow:
+    radial-gradient(960px 540px at 84% -12%, rgba(63, 214, 196, 0.15), transparent 62%),
+    radial-gradient(640px 440px at 6% 106%, rgba(77, 141, 255, 0.09), transparent 62%);
+  --card-edge: linear-gradient(165deg, rgba(120, 240, 225, 0.16) 0%, rgba(255, 255, 255, 0.035) 34%, rgba(255, 255, 255, 0.014) 68%, rgba(77, 141, 255, 0.18) 100%);
+  --accent: #3fd6c4;
+  --accent-hover: #6ee6d7;
+  --accent-strong: #22b3a3;
+  --accent-2: #5aa9ff;
+  --accent-muted: rgba(63, 214, 196, 0.14);
+  --accent-border: rgba(63, 214, 196, 0.4);
+  --accent-gradient: linear-gradient(135deg, #7af0df 0%, #2fb8c9 52%, #4d8dff 100%);
+  --accent-text-gradient: linear-gradient(92deg, #b5fbef 0%, #aed6ff 100%);
+  --accent-glow-bg: linear-gradient(92deg, rgba(63, 214, 196, 0.2) 0%, rgba(77, 141, 255, 0.05) 100%);
+  --text-on-accent: #041516;
+  --border-accent: rgba(63, 214, 196, 0.4);
+  --shadow-glow: 0 12px 38px -14px rgba(63, 214, 196, 0.48);
+  --ring: 0 0 0 2px var(--bg-base), 0 0 0 4px rgba(63, 214, 196, 0.55);
+}
+
+[data-theme="ember"] {
+  --bg-app: #0a0604;
+  --bg-inset: #100a07;
+  --bg-base: #150e0a;
+  --bg-surface: #1e140f;
+  --bg-elevated: #281b14;
+  --ambient-glow:
+    radial-gradient(960px 540px at 84% -12%, rgba(255, 138, 91, 0.16), transparent 62%),
+    radial-gradient(640px 440px at 6% 106%, rgba(255, 92, 138, 0.09), transparent 62%);
+  --card-edge: linear-gradient(165deg, rgba(255, 180, 140, 0.17) 0%, rgba(255, 255, 255, 0.035) 34%, rgba(255, 255, 255, 0.014) 68%, rgba(255, 92, 138, 0.19) 100%);
+  --accent: #ff8a5b;
+  --accent-hover: #ffa27f;
+  --accent-strong: #f0683a;
+  --accent-2: #ff5c8a;
+  --accent-muted: rgba(255, 138, 91, 0.14);
+  --accent-border: rgba(255, 138, 91, 0.42);
+  --accent-gradient: linear-gradient(135deg, #ffbc8c 0%, #ff7a4d 52%, #ff5c8a 100%);
+  --accent-text-gradient: linear-gradient(92deg, #ffdcc4 0%, #ffbcd0 100%);
+  --accent-glow-bg: linear-gradient(92deg, rgba(255, 138, 91, 0.22) 0%, rgba(255, 92, 138, 0.05) 100%);
+  --text-on-accent: #1a0b04;
+  --border-accent: rgba(255, 138, 91, 0.42);
+  --shadow-glow: 0 12px 38px -14px rgba(255, 138, 91, 0.5);
+  --ring: 0 0 0 2px var(--bg-base), 0 0 0 4px rgba(255, 138, 91, 0.55);
+}

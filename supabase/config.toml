@@ -1,0 +1,11 @@
+# EventOps local Supabase configuration.
+# These URLs must also be explicitly allow-listed in the hosted project's Auth settings.
+[auth]
+additional_redirect_urls = ["eventops://login-callback"]
+
+[auth.email.template.invite]
+subject = "You're invited to {{ .Data.event_name }} on EventOps"
+content_path = "./supabase/templates/invite.html"
+
+[functions.invite-team-member]
+verify_jwt = true

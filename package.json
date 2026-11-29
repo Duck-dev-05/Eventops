@@ -1,0 +1,36 @@
+{
+  "name": "eventops",
+  "private": true,
+  "version": "0.1.2",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "node --experimental-strip-types --test src/services/*.test.mjs",
+    "verify:supabase:staging": "node scripts/verify-supabase-staging.mjs",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:build:signed:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-signed-windows.ps1"
+  },
+  "dependencies": {
+    "@e965/xlsx": "^0.20.3",
+    "@supabase/supabase-js": "^2.119.2",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-deep-link": "^2.6.3",
+    "@tauri-apps/plugin-opener": "^2",
+    "@web-ppt/core": "^0.8.0",
+    "docx-preview": "^0.4.1",
+    "fflate": "^0.8.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.0.2",
+    "supabase": "^3.4.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.16"
+  }
+}
