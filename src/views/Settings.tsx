@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Button, Card, CardHeader, Modal, PageHeader } from "../components/ui";
 import { IconRefresh } from "../components/icons";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { APP_VERSION } from "../version";
+import { fetchLatestRelease, GITHUB_RELEASES_URL, isNewerVersion, type LatestRelease } from "../services/updates";
 import { downloadBackupPlan, inspectWorkspaceBackup, prepareWorkspaceBackup, restoreWorkspaceBackup } from "../services/backup";
 import { cloudConfigured } from "../services/supabase";
 import { THEMES, applyTheme, getTheme, type ThemeId } from "../theme";
@@ -31,6 +34,11 @@ export function Settings({
   onSyncDatabase?: () => void;
 }) {
   const [theme, setTheme] = useState<ThemeId>(getTheme);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState("");
+  const [updateError, setUpdateError] = useState("");
+  const [latestRelease, setLatestRelease] = useState<LatestRelease | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupMessage, setBackupMessage] = useState("");
   const [backupError, setBackupError] = useState("");
@@ -62,6 +70,39 @@ export function Settings({
   };
 
   const badge = dataStatus ? STATUS_BADGE[dataStatus] : null;
+
+  const checkForUpdates = async () => {
+    setUpdateBusy(true);
+    setUpdateError("");
+    setUpdateMessage("");
+    setLatestRelease(null);
+    setUpdateAvailable(false);
+    try {
+      const release = await fetchLatestRelease();
+      if (!release) {
+        setUpdateMessage("No GitHub releases have been published yet. Check again later.");
+      } else if (isNewerVersion(release.version, APP_VERSION)) {
+        setLatestRelease(release);
+        setUpdateAvailable(true);
+        setUpdateMessage(`EventOps ${release.version} is available.`);
+      } else {
+        setUpdateMessage(`You’re up to date. Installed version: ${APP_VERSION}.`);
+      }
+    } catch (error) {
+      setUpdateError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  const openReleasePage = () => {
+    const url = latestRelease?.url ?? GITHUB_RELEASES_URL;
+    if (inTauri) {
+      void openUrl(url).catch((error) => setUpdateError(error instanceof Error ? error.message : String(error)));
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
 
   useEffect(() => {
     if (!cloudConfigured) return;
@@ -413,6 +454,26 @@ export function Settings({
       </Card>
 
       <Card>
+        <CardHeader title="App updates" subtitle="Check GitHub for a newer EventOps release" />
+        <div className="settings-list">
+          <div className="setting-row">
+            <div>
+              <span className="setting-row__title">Installed version · {APP_VERSION}</span>
+              <span className="setting-row__desc">Update checks only notify you. Downloads and installation are always manual.</span>
+            </div>
+            <div className="page__actions">
+              <Button type="button" variant="secondary" disabled={updateBusy} onClick={() => void checkForUpdates()}>
+                {updateBusy ? "Checking…" : "Check for updates"}
+              </Button>
+              {updateAvailable && <Button type="button" variant="primary" onClick={openReleasePage}>Open release page</Button>}
+            </div>
+          </div>
+          {updateMessage && <p className="modal__hint-text" role="status">{updateMessage}</p>}
+          {updateError && <p className="modal__hint-text" role="alert" style={{ color: "var(--danger)" }}>{updateError}</p>}
+        </div>
+      </Card>
+
+      <Card>
         <CardHeader title="Workspace" subtitle="EventOps · com.mductran.eventops" />
         <div className="settings-list">
           <div className="setting-row">
@@ -427,7 +488,7 @@ export function Settings({
               <span className="setting-row__title">Version</span>
               <span className="setting-row__desc">Installed desktop build.</span>
             </div>
-            <span className="setting-row__value">0.1.2</span>
+            <span className="setting-row__value">{APP_VERSION}</span>
           </div>
         </div>
       </Card>
