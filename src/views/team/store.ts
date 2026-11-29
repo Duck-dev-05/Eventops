@@ -38,7 +38,7 @@ export interface TeamActions {
   deleteRole: (id: string) => Promise<boolean>;
 }
 
-export type TeamContextValue = TeamData & TeamActions;
+export type TeamContextValue = TeamData & TeamActions & { notify: (message: string) => void };
 
 export const TeamContext = createContext<TeamContextValue | null>(null);
 
@@ -188,5 +188,5 @@ export function useTeamStore(
     return ok;
   };
 
-  return { ...data, saveMember, saveCrew, removeCrew, saveDepartment, deleteDepartment, saveRole, deleteRole };
+  return { ...data, saveMember, saveCrew, removeCrew, saveDepartment, deleteDepartment, saveRole, deleteRole, notify };
 }

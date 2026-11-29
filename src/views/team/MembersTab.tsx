@@ -15,6 +15,7 @@ export function MembersTab({ event }: { event: EventItem }) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [deptFilter, setDeptFilter] = useState("all");
   const [dialog, setDialog] = useState<{ memberId: string | null } | null>(null);
+  const [editMemberId, setEditMemberId] = useState<string | null>(null);
 
   const rows = useMemo(
     () => crewRows(event.id, team.crew, team.members, team.departments, team.roles),
@@ -143,9 +144,14 @@ export function MembersTab({ event }: { event: EventItem }) {
         <CrewDialog
           event={event}
           existing={editing}
+          onEditExisting={(memberId) => { setDialog(null); setEditMemberId(memberId); }}
           onClose={() => setDialog(null)}
         />
       )}
+      {editMemberId && (() => {
+        const row = rows.find((item) => item.member.id === editMemberId);
+        return row ? <CrewDialog key={row.member.id} event={event} existing={row} onEditExisting={() => undefined} onClose={() => setEditMemberId(null)} /> : null;
+      })()}
     </section>
   );
 }
@@ -154,7 +160,7 @@ export function MembersTab({ event }: { event: EventItem }) {
  * Adds a person to the event or edits their details for it.
  * Existing people are picked from the directory, so the same person never gets a second record.
  */
-function CrewDialog({ event, existing, onClose }: { event: EventItem; existing: CrewRow | null; onClose: () => void }) {
+function CrewDialog({ event, existing, onEditExisting, onClose }: { event: EventItem; existing: CrewRow | null; onEditExisting: (memberId: string) => void; onClose: () => void }) {
   const team = useTeam();
   const onEvent = new Set(team.crew.filter((c) => c.eventId === event.id).map((c) => c.memberId));
   const available = team.members.filter((m) => !onEvent.has(m.id));
@@ -236,16 +242,20 @@ function CrewDialog({ event, existing, onClose }: { event: EventItem; existing: 
       setError("Changes were not saved. Check the message above and try again.");
       return;
     }
+    let successMessage = `${inviteName || team.members.find((member) => member.id === memberId)?.name || "Team member"} added to ${event.name}.`;
     if (!existing && cloudConfigured && inviteEmail) {
       try {
         await sendTeamInvitation({ eventId: event.id, email: inviteEmail, name: inviteName });
+        successMessage += ` Invitation sent to ${inviteEmail}.`;
       } catch (inviteError) {
-        setBusy(false);
-        setError(`They were added to the event, but the email invitation was not sent. ${inviteError instanceof Error ? inviteError.message : String(inviteError)}`);
-        return;
+        const reason = inviteError instanceof Error ? inviteError.message : String(inviteError);
+        successMessage += reason.toLowerCase().includes("already has an eventops account")
+          ? ` No invitation sent: ${inviteEmail} already has an EventOps account; they should sign in.`
+          : ` Invitation email was not sent: ${reason}`;
       }
     }
     setBusy(false);
+    team.notify(successMessage);
     onClose();
   }
 
@@ -331,11 +341,16 @@ function CrewDialog({ event, existing, onClose }: { event: EventItem; existing: 
               </Field>
             </div>
             {emailClash ? (
-              <p className="form-error">
-                {onEvent.has(emailClash.id)
-                  ? `${emailClash.name} is already on this event. Cancel and edit their existing entry to retry the invitation; don't create a duplicate.`
-                  : `${emailClash.name} already uses this email. Choose them from the Person list instead of creating a second record.`}
-              </p>
+              <div className="form-hint" role="status">
+                {onEvent.has(emailClash.id) ? (
+                  <>
+                    <span>{emailClash.name} is already on this event. No duplicate will be created.</span>{" "}
+                    <button type="button" className="link-btn" onClick={() => onEditExisting(emailClash.id)}>Edit existing assignment</button>
+                  </>
+                ) : (
+                  <span>{emailClash.name} already uses this email. Choose them from the Person list instead of creating a second record.</span>
+                )}
+              </div>
             ) : (
               existing && <p className="form-hint">Contact changes apply everywhere this person works.</p>
             )}
