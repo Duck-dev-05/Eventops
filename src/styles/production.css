@@ -491,10 +491,42 @@
   font-variant-numeric: tabular-nums;
 }
 
-.display-card__supported {
+.display-card__details {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.display-card__details summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+
+.display-card__details summary:hover {
+  color: var(--text-primary);
+}
+
+.display-card__details-body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 9px;
+  padding-top: 12px;
+}
+
+.display-card__details-body > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.display-card__details-body code {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .display-card__modes {

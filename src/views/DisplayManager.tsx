@@ -20,6 +20,10 @@ function parseResolution(value: string) {
   return { w: w || 16, h: h || 9 };
 }
 
+function displayLabel(display: DisplayDevice) {
+  return `Display ${display.order}`;
+}
+
 /** Draws each display where Windows places it, at its real size relative to the desktop. */
 function ArrangeMap({
   displays,
@@ -49,7 +53,7 @@ function ArrangeMap({
               className={`desk-screen ${off ? "desk-screen--off" : ""} ${selectedId === d.id ? "desk-screen--sel" : ""} ${thumbs[d.id] && !off ? "desk-screen--live" : ""}`}
               style={{ left: `${d.pos.x}%`, top: `${d.pos.y}%`, width: `${d.pos.w}%`, height: `${d.pos.h}%` }}
               onClick={() => onSelect(d.id)}
-              title={`${d.name} · ${d.resolution} @ ${d.refresh} Hz`}
+              title={`${displayLabel(d)} · ${d.resolution} @ ${d.refresh} Hz`}
             >
               {thumbs[d.id] && !off && <img className="desk-screen__thumb" src={thumbs[d.id]} alt="" />}
               <span className="desk-screen__panel">
@@ -58,7 +62,7 @@ function ArrangeMap({
                   {d.isPrimary && <span className="desk-screen__badge">Primary</span>}
                 </span>
                 <span>
-                  <span className="desk-screen__label">{d.shortName}</span>
+                  <span className="desk-screen__label">{displayLabel(d)}</span>
                   <span className="desk-screen__res">{d.resolution}</span>
                 </span>
               </span>
@@ -92,8 +96,8 @@ function DisplayCard({ d }: { d: DisplayDevice }) {
       <div className="display-card__head">
         <IconMonitor size={18} className="display-card__icon" />
         <div className="display-card__title">
-          <span className="display-card__name">{d.name}</span>
-          <span className="display-card__key">{d.deviceKey}</span>
+          <span className="display-card__name">{displayLabel(d)}</span>
+          <span className="display-card__key">{d.isPrimary ? "Primary display" : "Connected display"}</span>
         </div>
         <div className="display-card__badges">
           {d.isPrimary && <Tag tone="medium">Primary</Tag>}
@@ -124,18 +128,16 @@ function DisplayCard({ d }: { d: DisplayDevice }) {
         </div>
       </div>
 
-      <div className="display-card__supported">
-        <span className="display-info__label">Supported</span>
-        <span className="display-card__modes">
-          {d.supportedResolutions.join(" · ")}
-          {"  /  "}
-          {d.supportedRefreshRates.map((r) => `${r} Hz`).join(" · ")}
-        </span>
-      </div>
-
-      <p className={`display-card__note ${d.adjustable ? "" : "display-card__note--ro"}`}>
-        {d.note}
-      </p>
+      <details className="display-card__details">
+        <summary>Technical details</summary>
+        <div className="display-card__details-body">
+          <div><span className="display-info__label">Detected monitor</span><span>{d.name}</span></div>
+          <div><span className="display-info__label">Windows device path</span><code>{d.deviceKey}</code></div>
+          <div><span className="display-info__label">Supported resolutions</span><span className="display-card__modes">{d.supportedResolutions.join(" · ")}</span></div>
+          <div><span className="display-info__label">Supported refresh rates</span><span className="display-card__modes">{d.supportedRefreshRates.map((r) => `${r} Hz`).join(" · ")}</span></div>
+          <p className={`display-card__note ${d.adjustable ? "" : "display-card__note--ro"}`}>{d.note}</p>
+        </div>
+      </details>
       <div className="display-card__actions">
         <Button variant="secondary" onClick={() => void captureScreen()} disabled={capturing}>
           <IconMonitor size={14} /> {capturing ? "Capturing screen…" : "Capture current screen"}
@@ -143,8 +145,8 @@ function DisplayCard({ d }: { d: DisplayDevice }) {
         <span>One-time local preview · not saved or uploaded</span>
       </div>
     </Card>
-    {captureError && <Modal title="Screen capture unavailable" subtitle={d.name} onClose={() => setCaptureError(null)}><p className="screen-capture__error" role="alert">{captureError}</p><p className="screen-capture__privacy">Windows may block protected content or desktop capture in some sessions.</p></Modal>}
-    {capture && <Modal title={d.name} subtitle={`Current screen · ${capture.width} × ${capture.height} · captured locally`} onClose={() => setCapture(null)} wide><div className="screen-capture"><img src={capture.dataUrl} alt={`Current content shown on ${d.name}`} /><p>Captured only when you clicked the button. This preview is held in memory and is not uploaded or saved.</p></div></Modal>}
+    {captureError && <Modal title="Screen capture unavailable" subtitle={displayLabel(d)} onClose={() => setCaptureError(null)}><p className="screen-capture__error" role="alert">{captureError}</p><p className="screen-capture__privacy">Windows may block protected content or desktop capture in some sessions.</p></Modal>}
+    {capture && <Modal title={displayLabel(d)} subtitle={`Current screen · ${capture.width} × ${capture.height} · captured locally`} onClose={() => setCapture(null)} wide><div className="screen-capture"><img src={capture.dataUrl} alt={`Current content shown on ${displayLabel(d)}`} /><p>Captured only when you clicked the button. This preview is held in memory and is not uploaded or saved.</p></div></Modal>}
     </>
   );
 }
@@ -271,9 +273,9 @@ function OutputPicker({
           >
             <span className={`radio-dot ${value === d.id ? "radio-dot--on" : ""}`} />
             <div className="radio-row__main">
-              <span className="radio-row__name">{d.name}</span>
+              <span className="radio-row__name">{displayLabel(d)}</span>
               <span className="radio-row__meta">
-                {d.deviceKey} · {d.resolution} @ {d.refresh} Hz
+                {d.resolution} @ {d.refresh} Hz
               </span>
             </div>
             {d.isPrimary && <Tag tone="medium">Primary</Tag>}
@@ -312,7 +314,7 @@ function OutputTab({
           <div>
             <span className="dm-alert__title">Live output display is disconnected</span>
             <span className="dm-alert__desc">
-              {live.name} ({live.deviceKey}) went offline. Reconnect the display, refresh the list, and reopen audience output.
+              {displayLabel(live)} went offline. Reconnect it, refresh the list, and reopen audience output.
             </span>
           </div>
         </div>
@@ -344,7 +346,7 @@ function OutputTab({
           <span className="output-status__text">
             {live ? (
               <>
-                Live output: <strong>{live.name}</strong> · {live.resolution} @ {live.refresh} Hz
+                Live output: <strong>{displayLabel(live)}</strong> · {live.resolution} @ {live.refresh} Hz
               </>
             ) : (
               "No live output selected"
