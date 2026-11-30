@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Session } from "../services/auth";
 import { IconChevronDown, IconLogout, IconSettings } from "./icons";
 
@@ -38,7 +38,36 @@ export function ProfileMenu({
   onSignOut: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({ left: 12, top: 12 });
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const positionMenu = () => {
+      const root = rootRef.current;
+      const menu = menuRef.current;
+      if (!root || !menu) return;
+      const trigger = root.querySelector(".profile__trigger")?.getBoundingClientRect();
+      const sidebar = root.closest(".sidebar")?.getBoundingClientRect();
+      if (!trigger) return;
+      const width = menu.getBoundingClientRect().width;
+      const height = menu.getBoundingClientRect().height;
+      const margin = 12;
+      const compactSidebar = (sidebar?.width ?? 0) <= 100;
+      const preferredLeft = compactSidebar ? trigger.right + 10 : trigger.right - width;
+      const left = Math.max(margin, Math.min(preferredLeft, window.innerWidth - width - margin));
+      const top = Math.max(margin, Math.min(trigger.top - height - 8, window.innerHeight - height - margin));
+      setMenuPosition({ left, top });
+    };
+    positionMenu();
+    window.addEventListener("resize", positionMenu);
+    window.addEventListener("scroll", positionMenu, true);
+    return () => {
+      window.removeEventListener("resize", positionMenu);
+      window.removeEventListener("scroll", positionMenu, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +91,7 @@ export function ProfileMenu({
         type="button"
         className="profile__trigger"
         onClick={() => setOpen((v) => !v)}
+        aria-label={`Profile menu for ${session.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
         title={session.name}
@@ -74,7 +104,7 @@ export function ProfileMenu({
       </button>
 
       {open && (
-        <div className="profile__menu" role="menu">
+        <div className="profile__menu" role="menu" ref={menuRef} style={{ left: menuPosition.left, top: menuPosition.top }}>
           <div className="profile__header">
             <ProfileAvatar session={session} className="avatar avatar--lg" />
             <div className="profile__summary">

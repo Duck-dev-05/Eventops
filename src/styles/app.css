@@ -129,11 +129,13 @@ kbd,
 }
 
 .profile__menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 248px;
-  z-index: 80;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  width: min(280px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  z-index: 120;
   padding: 6px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);

@@ -365,6 +365,10 @@
     background: var(--border);
   }
 
+  .sidebar__foot .profile__menu .profile__summary {
+    display: flex;
+  }
+
   .sidebar__item {
     justify-content: center;
     padding: 9px;
