@@ -18,7 +18,7 @@ function fixture() {
   tables.media_assets = [{ id: "asset1", event_name: "Show" }];
   tables.cues = [{ id: "c1", media_asset_id: "asset1", owner_id: "old-user", status: "next" }];
   tables.zones = [{ id: "z1", owner_id: "old-user", checked_in: 18, status: "open" }];
-  tables.incidents = [{ id: "i1", owner_id: "old-user", status: "open" }];
+  tables.incidents = [{ id: "i1", event_id: "e1", assigned_to: "m1", owner_id: "old-user", status: "open", history: [{ actor: "Crew", action: "reported incident" }] }];
   tables.displays = [{ id: "display1", owner_id: "old-user", connection: "connected", adjustable: true }];
   tables.event_file_folders = [{ id: "folder1", event_id: "e1", name: "Plans" }];
   tables.event_files = [{ id: "file1", event_id: "e1", folder: "folder1", name: "run.pdf" }];
@@ -52,6 +52,9 @@ test("cloud restore remaps IDs and references into owned draft event copies", ()
   assert.equal(row("zones").checked_in, 0);
   assert.equal(row("zones").status, "closed");
   assert.equal(row("incidents").status, "resolved");
+  assert.equal(row("incidents").event_id, row("events").id);
+  assert.equal(row("incidents").assigned_to, row("team_members").id);
+  assert.equal(row("incidents").resolved_at, null);
   assert.equal(row("displays").connection, "disconnected");
   assert.equal(row("displays").adjustable, false);
   assert.equal(row("event_file_folders").event_id, row("events").id);

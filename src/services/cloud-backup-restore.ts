@@ -63,7 +63,15 @@ export function remapCloudBackupRows(prepared: PreparedCloudRestore, userId: str
   rows.media_assets = source.media_assets.map((row) => ({ ...row, id: required("media_assets", row.id, "media_assets"), owner_id: userId, event_name: typeof row.event_name === "string" ? `${row.event_name} (restored)` : "" }));
   rows.cues = source.cues.map((row) => ({ ...row, id: required("cues", row.id, "cues"), owner_id: userId, media_asset_id: mediaId(row.media_asset_id, "cues.media_asset_id"), status: "queued" }));
   rows.zones = source.zones.map((row) => ({ ...row, id: required("zones", row.id, "zones"), owner_id: userId, checked_in: 0, status: "closed" }));
-  rows.incidents = source.incidents.map((row) => ({ ...row, id: required("incidents", row.id, "incidents"), owner_id: userId, status: "resolved" }));
+  rows.incidents = source.incidents.map((row) => ({
+    ...row,
+    id: required("incidents", row.id, "incidents"),
+    owner_id: userId,
+    event_id: optional("events", row.event_id, "incidents.event_id"),
+    assigned_to: optional("team_members", row.assigned_to, "incidents.assigned_to"),
+    status: "resolved",
+    resolved_at: row.resolved_at ?? row.updated_at ?? row.created_at ?? null,
+  }));
   rows.displays = source.displays.map((row) => ({ ...row, id: required("displays", row.id, "displays"), owner_id: userId, connection: "disconnected", adjustable: false }));
   rows.event_file_folders = source.event_file_folders.map((row) => ({ ...row, id: required("event_file_folders", row.id, "event_file_folders"), event_id: eventId(row.event_id, "event_file_folders") }));
   rows.event_files = source.event_files.map((row) => ({ ...row, id: required("event_files", row.id, "event_files"), event_id: eventId(row.event_id, "event_files.event_id"), folder: optional("event_file_folders", row.folder, "event_files.folder") ?? "" }));

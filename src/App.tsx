@@ -1008,7 +1008,13 @@ function MainApp() {
                 <LiveOps events={eventList} onSaveZone={(item) => saveRecord("zones", item, saveZoneRecord, "the zone")} />
               )}
               {view === "incidents" && (
-                <Incidents reporter={session.name} onSave={(item) => saveRecord("incidents", item, saveIncidentRecord, "the incident")} />
+                <Incidents reporter={session.name} onSave={async (item) => {
+                  const previous = db.incidents.find((incident) => incident.id === item.id);
+                  const saved = await saveRecord("incidents", item, saveIncidentRecord, "the incident");
+                  const eventId = item.eventId ?? previous?.eventId;
+                  if (saved && eventId) await logActivity(eventId, previous ? "updated incident" : "reported incident", item.title);
+                  return saved;
+                }} />
               )}
               {view === "display-manager" && (
                 <DisplayManager

@@ -146,7 +146,7 @@ alter table public.cues add column if not exists media_asset_id text;
 create table if not exists public.media_assets (id text primary key, name text not null, kind text not null default 'document', size text not null default '', event_name text not null default '', folder_path text not null default '', uploader text not null default '', updated_label text not null default '', status text not null default 'ready', owner_id uuid references auth.users(id) on delete cascade default auth.uid());
 alter table public.media_assets add column if not exists folder_path text not null default '';
 create table if not exists public.zones (id text primary key, zone text not null, checked_in integer not null default 0, capacity integer not null default 0, status text not null default 'open' check (status in ('open','queued','closed')), owner_id uuid references auth.users(id) on delete cascade default auth.uid());
-create table if not exists public.incidents (id text primary key, title text not null, severity text not null default 'low', status text not null default 'open', event_name text not null default '', reported_by text not null default '', time_label text not null default '', owner_id uuid references auth.users(id) on delete cascade default auth.uid());
+create table if not exists public.incidents (id text primary key, title text not null, severity text not null default 'low', status text not null default 'open', event_name text not null default '', reported_by text not null default '', time_label text not null default '', owner_id uuid references auth.users(id) on delete cascade default auth.uid(), event_id text references public.events(id) on delete set null, description text not null default '', assigned_to text references public.team_members(id) on delete set null, resolution text not null default '', reported_at timestamptz default now(), created_at timestamptz not null default now(), updated_at timestamptz not null default now(), resolved_at timestamptz, history jsonb not null default '[]'::jsonb);
 create table if not exists public.displays (id text primary key, order_no integer not null default 0, name text not null, short_name text not null default '', device_key text not null default '', connection text not null default 'disconnected', is_primary boolean not null default false, resolution text not null default '', refresh integer not null default 60, orientation text not null default 'landscape', scale integer not null default 100, pos_x integer not null default 0, pos_y integer not null default 0, pos_w integer not null default 50, pos_h integer not null default 50, supported_resolutions jsonb not null default '[]', supported_refresh_rates jsonb not null default '[]', adjustable boolean not null default false, note text not null default '', owner_id uuid references auth.users(id) on delete cascade default auth.uid());
 create table if not exists public.event_files (id text primary key, event_id text not null references public.events(id) on delete cascade, name text not null, file_type text not null default 'application/octet-stream', size bigint not null default 0, uploaded_at timestamptz not null default now(), uploader text not null default '', folder text not null default '');
 create table if not exists public.event_file_folders (id text primary key, event_id text not null references public.events(id) on delete cascade, name text not null);
@@ -155,6 +155,16 @@ alter table public.cues add column if not exists owner_id uuid references auth.u
 alter table public.media_assets add column if not exists owner_id uuid references auth.users(id) on delete cascade default auth.uid();
 alter table public.zones add column if not exists owner_id uuid references auth.users(id) on delete cascade default auth.uid();
 alter table public.incidents add column if not exists owner_id uuid references auth.users(id) on delete cascade default auth.uid();
+alter table public.incidents add column if not exists event_id text references public.events(id) on delete set null;
+alter table public.incidents add column if not exists description text not null default '';
+alter table public.incidents add column if not exists assigned_to text references public.team_members(id) on delete set null;
+alter table public.incidents add column if not exists resolution text not null default '';
+alter table public.incidents add column if not exists reported_at timestamptz default now();
+alter table public.incidents add column if not exists created_at timestamptz not null default now();
+alter table public.incidents add column if not exists updated_at timestamptz not null default now();
+alter table public.incidents add column if not exists resolved_at timestamptz;
+alter table public.incidents add column if not exists history jsonb not null default '[]'::jsonb;
+create index if not exists incidents_event_status_idx on public.incidents(event_id, status, created_at desc);
 alter table public.displays add column if not exists owner_id uuid references auth.users(id) on delete cascade default auth.uid();
 
 create index if not exists event_members_user_idx on public.event_members(user_id, event_id);
@@ -234,6 +244,9 @@ drop policy if exists cues_owner_access on public.cues;
 drop policy if exists media_assets_owner_access on public.media_assets;
 drop policy if exists zones_owner_access on public.zones;
 drop policy if exists incidents_owner_access on public.incidents;
+drop policy if exists incidents_event_read on public.incidents;
+drop policy if exists incidents_event_write on public.incidents;
+drop policy if exists incidents_legacy_owner_access on public.incidents;
 drop policy if exists displays_owner_access on public.displays;
 drop policy if exists event_files_member_read on public.event_files;
 drop policy if exists event_files_editor_write on public.event_files;
@@ -386,7 +399,9 @@ revoke all on function public.swap_schedule_items(text, text, text) from public,
 grant execute on function public.swap_schedule_items(text, text, text) to authenticated;
 
 create policy zones_owner_access on public.zones for all to authenticated using (owner_id=(select auth.uid())) with check (owner_id=(select auth.uid()));
-create policy incidents_owner_access on public.incidents for all to authenticated using (owner_id=(select auth.uid())) with check (owner_id=(select auth.uid()));
+create policy incidents_event_read on public.incidents for select to authenticated using (event_id is not null and public.is_event_member(event_id));
+create policy incidents_event_write on public.incidents for all to authenticated using (event_id is not null and public.is_event_editor(event_id)) with check (event_id is not null and public.is_event_editor(event_id));
+create policy incidents_legacy_owner_access on public.incidents for all to authenticated using (event_id is null and owner_id=(select auth.uid())) with check (event_id is null and owner_id=(select auth.uid()));
 create policy displays_owner_access on public.displays for all to authenticated using (owner_id=(select auth.uid())) with check (owner_id=(select auth.uid()));
 
 -- Cloud backup objects use <auth.uid()>/cloud-backups/<backup-uuid>/... in this private bucket.

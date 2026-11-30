@@ -182,14 +182,29 @@ export interface ZoneItem {
 export type IncidentSeverity = "critical" | "high" | "medium" | "low";
 export type IncidentStatus = "open" | "investigating" | "resolved";
 
+export interface IncidentHistoryEntry {
+  at: string;
+  actor: string;
+  action: string;
+}
+
 export interface IncidentItem {
   id: string;
   title: string;
   severity: IncidentSeverity;
   status: IncidentStatus;
   event: string;
+  eventId: string | null;
   reportedBy: string;
   time: string;
+  description: string;
+  assignedTo: string | null;
+  resolution: string;
+  reportedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+  history: IncidentHistoryEntry[];
 }
 
 /* ---------- Display Manager ---------- */

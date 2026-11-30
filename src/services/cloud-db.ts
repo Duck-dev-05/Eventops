@@ -1,4 +1,4 @@
-import type { ActivityItem, CrewAssignment, CueItem, Department, EventItem, IncidentItem, MediaAsset, ScheduleItem, TaskItem, TeamMember, TeamRole, ZoneItem } from "../data";
+import type { ActivityItem, CrewAssignment, CueItem, Department, EventItem, IncidentHistoryEntry, IncidentItem, MediaAsset, ScheduleItem, TaskItem, TeamMember, TeamRole, ZoneItem } from "../data";
 import { requireSupabase } from "./supabase";
 
 type Row = Record<string, unknown>;
@@ -187,7 +187,15 @@ export async function cloudWrite(command: string, args: Record<string, unknown>)
     }
     case "incident_save": {
       const value = input as unknown as IncidentItem;
-      result = await client.from("incidents").upsert({ id: value.id, title: value.title, severity: value.severity, status: value.status, event_name: value.event, reported_by: value.reportedBy, time_label: value.time });
+      result = await client.from("incidents").upsert({
+        id: value.id, title: value.title, severity: value.severity, status: value.status,
+        event_id: value.eventId ?? null, event_name: value.event, reported_by: value.reportedBy, time_label: value.time,
+        description: value.description ?? "", assigned_to: value.assignedTo ?? null,
+        resolution: value.resolution ?? "", reported_at: value.reportedAt || value.time,
+        created_at: value.createdAt || value.reportedAt || value.time,
+        updated_at: value.updatedAt || value.reportedAt || value.time,
+        resolved_at: value.resolvedAt ?? null, history: value.history ?? [],
+      });
       break;
     }
     case "media_save": {
@@ -270,7 +278,23 @@ export function mapCloudSnapshot(tables: Record<string, Row[]>) {
     cues: [...table("cues")].sort((a, b) => num(a.position) - num(b.position)).map((r) => ({ id: str(r.id), cue: str(r.cue), segment: str(r.segment), duration: str(r.duration), status: r.status as "done" | "next" | "queued", owner: str(r.owner), mediaAssetId: r.media_asset_id ? str(r.media_asset_id) : null })),
     mediaAssets: table("media_assets").map((r) => ({ id: str(r.id), name: str(r.name), kind: r.kind as "video" | "image" | "audio" | "document", size: str(r.size), event: str(r.event_name), folderPath: str(r.folder_path), uploader: str(r.uploader), updated: str(r.updated_label), status: r.status as "ready" | "processing" | "missing" | "unsupported" })),
     zones: table("zones").map((r) => ({ id: str(r.id), zone: str(r.zone), checkedIn: num(r.checked_in), capacity: num(r.capacity), status: r.status as "open" | "queued" | "closed" })),
-    incidents: table("incidents").map((r) => ({ id: str(r.id), title: str(r.title), severity: r.severity as "critical" | "high" | "medium" | "low", status: r.status as "open" | "investigating" | "resolved", event: str(r.event_name), reportedBy: str(r.reported_by), time: str(r.time_label) })),
+    incidents: table("incidents").map((r) => {
+      let history: IncidentHistoryEntry[] = [];
+      try {
+        const raw = r.history;
+        history = (Array.isArray(raw) ? raw : typeof raw === "string" ? JSON.parse(raw) : []) as IncidentHistoryEntry[];
+      } catch { /* Keep malformed legacy history empty instead of breaking the whole workspace. */ }
+      const reportedAt = str(r.reported_at || r.time_label);
+      return {
+        id: str(r.id), title: str(r.title), severity: r.severity as "critical" | "high" | "medium" | "low",
+        status: r.status as "open" | "investigating" | "resolved", event: str(r.event_name),
+        eventId: r.event_id ? str(r.event_id) : null,
+        reportedBy: str(r.reported_by), time: str(r.time_label), description: str(r.description),
+        assignedTo: r.assigned_to ? str(r.assigned_to) : null, resolution: str(r.resolution),
+        reportedAt, createdAt: str(r.created_at || reportedAt), updatedAt: str(r.updated_at || reportedAt),
+        resolvedAt: r.resolved_at ? str(r.resolved_at) : null, history,
+      };
+    }),
     displays: table("displays").map((r) => ({ id: str(r.id), order: num(r.order_no), name: str(r.name), shortName: str(r.short_name), deviceKey: str(r.device_key), connection: r.connection as "connected" | "disconnected", isPrimary: bool(r.is_primary), resolution: str(r.resolution), refresh: num(r.refresh), orientation: r.orientation as "landscape" | "portrait", scale: num(r.scale), pos: { x: num(r.pos_x), y: num(r.pos_y), w: num(r.pos_w), h: num(r.pos_h) }, supportedResolutions: list<string>(r.supported_resolutions), supportedRefreshRates: list<number>(r.supported_refresh_rates), adjustable: bool(r.adjustable), note: str(r.note) })),
   };
 }

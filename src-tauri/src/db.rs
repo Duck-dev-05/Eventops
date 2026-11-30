@@ -114,6 +114,31 @@ fn migrate(conn: &Connection) -> Result<(), String> {
     )?;
     ensure_column(
         conn,
+        "incidents",
+        "event_id",
+        "TEXT REFERENCES events(id) ON DELETE SET NULL",
+    )?;
+    ensure_column(conn, "incidents", "description", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(
+        conn,
+        "incidents",
+        "assigned_to",
+        "TEXT REFERENCES team_members(id) ON DELETE SET NULL",
+    )?;
+    ensure_column(conn, "incidents", "resolution", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "incidents", "reported_at", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "incidents", "created_at", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "incidents", "updated_at", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "incidents", "resolved_at", "TEXT")?;
+    ensure_column(conn, "incidents", "history", "TEXT NOT NULL DEFAULT '[]'")?;
+    conn.execute_batch(
+        "UPDATE incidents SET reported_at = time_label WHERE reported_at = '';
+         UPDATE incidents SET created_at = reported_at WHERE created_at = '';
+         UPDATE incidents SET updated_at = reported_at WHERE updated_at = '';",
+    )
+    .map_err(|e| e.to_string())?;
+    ensure_column(
+        conn,
         "tasks",
         "progress",
         "TEXT NOT NULL DEFAULT 'todo' CHECK (progress IN ('todo','in_progress','done'))",
@@ -480,6 +505,24 @@ pub struct IncidentInput {
     event_name: String,
     reported_by: String,
     time_label: String,
+    #[serde(default)]
+    event_id: Option<String>,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    assigned_to: Option<String>,
+    #[serde(default)]
+    resolution: String,
+    #[serde(default)]
+    reported_at: String,
+    #[serde(default)]
+    created_at: String,
+    #[serde(default)]
+    updated_at: String,
+    #[serde(default)]
+    resolved_at: Option<String>,
+    #[serde(default)]
+    history: Value,
 }
 
 #[tauri::command]
@@ -495,11 +538,17 @@ pub fn incident_save(db: State<'_, Db>, input: IncidentInput) -> Result<(), Stri
         &["open", "investigating", "resolved"],
     )?;
     let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let history = input.history.to_string();
     conn.execute(
-        "INSERT INTO incidents (id, title, severity, status, event_name, reported_by, time_label) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+        "INSERT INTO incidents (id, title, severity, status, event_name, reported_by, time_label, event_id, description, assigned_to, resolution, reported_at, created_at, updated_at, resolved_at, history) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
          ON CONFLICT(id) DO UPDATE SET title = excluded.title, severity = excluded.severity, status = excluded.status,
-           event_name = excluded.event_name, reported_by = excluded.reported_by, time_label = excluded.time_label",
-        params![input.id, input.title, input.severity, input.status, input.event_name, input.reported_by, input.time_label],
+           event_name = excluded.event_name, reported_by = excluded.reported_by, time_label = excluded.time_label, event_id = excluded.event_id,
+           description = excluded.description, assigned_to = excluded.assigned_to, resolution = excluded.resolution,
+           reported_at = excluded.reported_at, created_at = excluded.created_at, updated_at = excluded.updated_at,
+           resolved_at = excluded.resolved_at, history = excluded.history",
+        params![input.id, input.title, input.severity, input.status, input.event_name, input.reported_by, input.time_label,
+            input.event_id, input.description, input.assigned_to, input.resolution, input.reported_at, input.created_at,
+            input.updated_at, input.resolved_at, history],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -865,6 +914,44 @@ mod backup_tests {
             (id, name),
         ).expect("insert test event");
         conn
+    }
+
+    #[test]
+    fn incident_migration_preserves_legacy_reports_and_adds_response_fields() {
+        let conn = Connection::open_in_memory().expect("open test database");
+        conn.execute_batch(SCHEMA)
+            .expect("create current database schema");
+        conn.execute_batch(
+            "DROP TABLE incidents;
+            CREATE TABLE incidents (
+                id TEXT PRIMARY KEY, title TEXT NOT NULL, severity TEXT NOT NULL,
+                status TEXT NOT NULL, event_name TEXT NOT NULL, reported_by TEXT NOT NULL,
+                time_label TEXT NOT NULL
+            );
+            INSERT INTO incidents VALUES ('legacy', 'Signal lost', 'high', 'open', 'Launch', 'Alex', '18:30');",
+        ).expect("create legacy incident schema");
+
+        migrate(&conn).expect("migrate legacy incident schema");
+
+        let preserved: (String, String, String, String) = conn
+            .query_row(
+                "SELECT title, status, reported_at, history FROM incidents WHERE id='legacy'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .expect("read migrated incident");
+        assert_eq!(preserved.0, "Signal lost");
+        assert_eq!(preserved.1, "open");
+        assert_eq!(preserved.2, "18:30");
+        assert_eq!(preserved.3, "[]");
+        let has_event_id: bool = conn
+            .query_row(
+                "SELECT COUNT(*) > 0 FROM pragma_table_info('incidents') WHERE name='event_id'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("check migrated incident event field");
+        assert!(has_event_id);
     }
 
     #[test]

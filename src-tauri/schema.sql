@@ -141,7 +141,16 @@ CREATE TABLE IF NOT EXISTS incidents (
   status       TEXT NOT NULL CHECK (status IN ('open','investigating','resolved')),
   event_name   TEXT NOT NULL,
   reported_by  TEXT NOT NULL,
-  time_label   TEXT NOT NULL
+  time_label   TEXT NOT NULL,
+  event_id     TEXT REFERENCES events(id) ON DELETE SET NULL,
+  description  TEXT NOT NULL DEFAULT '',
+  assigned_to  TEXT REFERENCES team_members(id) ON DELETE SET NULL,
+  resolution   TEXT NOT NULL DEFAULT '',
+  reported_at  TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL DEFAULT '',
+  updated_at   TEXT NOT NULL DEFAULT '',
+  resolved_at  TEXT,
+  history      TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS displays (

@@ -31,7 +31,7 @@ This file lists **unfinished tasks, decisions, and acceptance checks only**. Com
 ## P1 — Core workflows and collaboration
 
 - [ ] Add versioned single-event export/import and schedule import preview.
-- [ ] Define and implement the needed incident lifecycle: assignment, notes, timestamps, attachments, and resolution history.
+- [ ] Add incident attachments and test the incident response workflow end-to-end in staging and on an installed desktop app. Incident assignment, descriptions/notes, reported/updated/resolved timestamps, resolution notes, event filtering, and an update history are implemented; attachment upload is still missing.
 - [ ] Verify media availability and format instead of relying only on manually entered asset status.
 - [ ] Decide which event lifecycle actions are needed (archive, delete, duplicate, cancel, restore) and define safe child-record behavior.
 - [ ] End-to-end test the team invitation flow in staging before inviting real users. The Edge Function `invite-team-member` is deployed to the Event Ops production project, and the invitation database table, RPCs, and Auth trigger were confirmed present there. Verify the hosted Invite user template, SMTP, and `eventops://login-callback` redirect; configure `EVENTOPS_DOWNLOAD_URL` only after a tested Authenticode-signed installer is hosted at a stable public HTTPS URL. Test admin-only authorization, invite/accept/password setup/access, duplicates, existing accounts, expiry, and cross-event isolation in staging. Do not treat production object-existence checks as staging verification. Invites expire after seven days; resend/revoke workflows are not implemented.

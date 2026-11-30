@@ -2655,3 +2655,52 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Incident response log ---------- */
+.incident-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 18px;
+}
+
+.incident-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) minmax(170px, auto);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.incident-row:last-child { border-bottom: 0; }
+.incident-row:hover .incident-row__body > strong { color: var(--accent); }
+.incident-row__body, .incident-row__meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.incident-row__body > strong { font-size: 13.5px; }
+.incident-row__body > span, .incident-row__body > small, .incident-row__meta > span:not(.incident-row__status), .incident-row__meta time {
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.incident-row__body > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.incident-row__meta { align-items: flex-end; }
+.incident-row__status { font-size: 11px; font-weight: 650; }
+.incident-row__status--open { color: var(--danger); }
+.incident-row__status--investigating { color: var(--warning); }
+.incident-row__status--resolved { color: var(--success); }
+.incident-history { padding-top: 14px; border-top: 1px solid var(--border); }
+.incident-history h3 { margin: 0 0 8px; font-size: 13px; }
+.incident-history__reported { margin: 4px 0; color: var(--text-tertiary); font-size: 11.5px; }
+.incident-history ol { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.incident-history li { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); font-size: 11.5px; }
+.incident-history li time { flex: 0 0 auto; color: var(--text-tertiary); font-size: 11px; }
+
+@media (max-width: 640px) {
+  .incident-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .incident-row__meta { align-items: flex-start; }
+}
