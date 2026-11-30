@@ -282,6 +282,7 @@ export function Login({ onSignedIn, invitationSetup = false }: { onSignedIn: (s:
               <GoogleMark />
               {googlePending ? "Waiting for Google sign-in…" : "Continue with Google"}
             </Button>
+            {!cloudConfigured && !googleConfigured && <p className="auth__hint" role="status">Google sign-in isn’t configured in this build. Configure the cloud connection or Google client ID, then rebuild the app.</p>}
             {googlePending && (
               <div className="auth__oauth-pending" role="status" aria-live="polite">
                 <span className="auth__spinner" aria-hidden="true" />

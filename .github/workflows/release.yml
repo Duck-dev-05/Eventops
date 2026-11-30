@@ -13,6 +13,9 @@ jobs:
     name: Build and publish Windows installers
     runs-on: windows-latest
     timeout-minutes: 60
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
     steps:
       - name: Check out repository
@@ -38,6 +41,13 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Verify cloud configuration is available
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_URL) -or [string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_PUBLISHABLE_KEY)) {
+            throw 'Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY as GitHub Actions repository variables before building installers.'
+          }
 
       - name: Build Windows installers
         run: npm run tauri -- build
