@@ -55,6 +55,7 @@ import { detectNativeDisplays } from "./services/displays";
 import { subscribeCloudSnapshot } from "./services/cloud-db";
 import { deleteCloudMediaBlob, loadMediaBlob, uploadMediaBlob } from "./services/mediaFiles";
 import { ProfileMenu } from "./components/ProfileMenu";
+import { StartupUpdateNotice } from "./components/StartupUpdateNotice";
 import { LogoMark } from "./components/Logo";
 import { CommandPalette, type CommandItem } from "./components/CommandPalette";
 import {
@@ -1062,7 +1063,9 @@ function MainApp() {
 }
 
 export default function App() {
-  return new URLSearchParams(window.location.search).has("audience")
-    ? <AudienceOutput />
-    : <MainApp />;
+  if (new URLSearchParams(window.location.search).has("audience")) return <AudienceOutput />;
+  return <>
+    <MainApp />
+    <StartupUpdateNotice />
+  </>;
 }
