@@ -1,6 +1,11 @@
 import { requireSupabase } from "./supabase";
 
-export async function sendTeamInvitation(input: { eventId: string; email: string; name: string }): Promise<void> {
+export type TeamInvitationResult =
+  | { status: "invitation-sent"; emailSent: true; email: string }
+  | { status: "existing-account-added"; emailSent: false; email: string }
+  | { status: "invitation-pending-email-not-resent"; emailSent: false; email: string };
+
+export async function sendTeamInvitation(input: { eventId: string; email: string; name: string }): Promise<TeamInvitationResult> {
   const client = requireSupabase();
   const { data: { session }, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw sessionError;
@@ -27,9 +32,8 @@ export async function sendTeamInvitation(input: { eventId: string; email: string
     }
     throw new Error(message);
   }
-  if (data?.alreadySent) {
-    throw new Error(data.alreadySent === "retry-sent"
-      ? "The pending invitation was resent. Ask them to check their inbox."
-      : "An invitation is already pending for this email. Ask them to check their inbox.");
-  }
+  if (data?.status === "invitation-sent" && data.emailSent === true) return data as TeamInvitationResult;
+  if (data?.status === "existing-account-added" && data.emailSent === false) return data as TeamInvitationResult;
+  if (data?.status === "invitation-pending-email-not-resent" && data.emailSent === false) return data as TeamInvitationResult;
+  throw new Error("The invitation service returned an unexpected result. No email delivery could be confirmed.");
 }

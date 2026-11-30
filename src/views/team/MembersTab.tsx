@@ -245,13 +245,26 @@ function CrewDialog({ event, existing, onEditExisting, onClose }: { event: Event
     let successMessage = `${inviteName || team.members.find((member) => member.id === memberId)?.name || "Team member"} added to ${event.name}.`;
     if (!existing && cloudConfigured && inviteEmail) {
       try {
-        await sendTeamInvitation({ eventId: event.id, email: inviteEmail, name: inviteName });
-        successMessage += ` Invitation sent to ${inviteEmail}.`;
+        const invitation = await sendTeamInvitation({ eventId: event.id, email: inviteEmail, name: inviteName });
+        if (invitation.status === "existing-account-added") {
+          await team.saveCrew({
+            eventId: event.id,
+            memberId,
+            departmentId: departmentId || null,
+            status: "confirmed",
+            shiftStart,
+            shiftEnd,
+            roleIds,
+          });
+        }
+        successMessage += invitation.status === "invitation-sent"
+          ? ` Supabase accepted the invitation email for delivery to ${inviteEmail}.`
+          : invitation.status === "existing-account-added"
+            ? ` The confirmed EventOps account for ${inviteEmail} was added to the event; no email was sent.`
+            : ` An invitation is already pending for ${inviteEmail}; no email was sent by this retry.`;
       } catch (inviteError) {
         const reason = inviteError instanceof Error ? inviteError.message : String(inviteError);
-        successMessage += reason.toLowerCase().includes("already has an eventops account")
-          ? ` No invitation sent: ${inviteEmail} already has an EventOps account; they should sign in.`
-          : ` Invitation email was not sent: ${reason}`;
+        successMessage += ` Invitation email was not sent: ${reason}`;
       }
     }
     setBusy(false);
@@ -275,8 +288,17 @@ function CrewDialog({ event, existing, onEditExisting, onClose }: { event: Event
       return;
     }
     try {
-      await sendTeamInvitation({ eventId: event.id, email: inviteEmail, name: inviteName });
-      setInvitationSent(true);
+      const invitation = await sendTeamInvitation({ eventId: event.id, email: inviteEmail, name: inviteName });
+      if (invitation.status === "invitation-sent") {
+        setInvitationSent(true);
+        team.notify(`Supabase accepted the invitation email for delivery to ${inviteEmail}.`);
+      } else if (invitation.status === "existing-account-added") {
+        await team.saveCrew({ ...existing.crew, status: "confirmed" });
+        team.notify(`The confirmed EventOps account for ${inviteEmail} was added to ${event.name}; no email was sent.`);
+        onClose();
+      } else {
+        setError(`An invitation is already pending for ${inviteEmail}. No email was sent by this retry; the recipient should check their inbox or contact the project administrator about Auth email delivery.`);
+      }
     } catch (inviteError) {
       setError(`The person is already on this event, but the invitation email was not sent. ${inviteError instanceof Error ? inviteError.message : String(inviteError)}`);
     } finally {
@@ -370,10 +392,10 @@ function CrewDialog({ event, existing, onEditExisting, onClose }: { event: Event
             {cloudConfigured
               ? isExisting
                 ? inviteEmail
-                  ? `An invitation with the event join link and desktop app download will be sent to ${inviteEmail}.`
+                  ? `The invite will be sent to ${inviteEmail}. If they already have a confirmed EventOps account for this email, they will be added directly without another email.`
                   : "Enter their email address to send an invitation with the event join link and desktop app download."
                 : email.trim()
-                  ? "Adding them will send an invitation email with the event join link and desktop app download."
+                  ? "Adding them will send an invitation email. If they already have a confirmed EventOps account for this email, they will be added directly without another email."
                   : "Add an email address to send an invitation. Without one, this only adds them to the event."
               : "This adds them to the local team list only; no invitation email is sent."}
           </p>
@@ -464,7 +486,7 @@ function CrewDialog({ event, existing, onEditExisting, onClose }: { event: Event
                 disabled={busy || !inviteEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail) || Boolean(emailClash)}
                 onClick={() => void sendInvitationAgain()}
               >
-                {invitationSent ? "Invitation sent" : "Retry invitation"}
+                {invitationSent ? "Invitation submitted" : "Check invitation / add account"}
               </Button>
             )}
             <Button variant="ghost" type="button" onClick={onClose}>

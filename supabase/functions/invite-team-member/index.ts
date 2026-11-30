@@ -11,6 +11,10 @@ function response(status: number, message: string) {
   return new Response(JSON.stringify({ error: message }), { status, headers: corsHeaders });
 }
 
+function result(status: string, emailSent: boolean, email: string) {
+  return new Response(JSON.stringify({ ok: true, status, emailSent, email }), { status: 200, headers: corsHeaders });
+}
+
 function emailText(value: string): string {
   // These values are used in HTML email template text nodes, not authorization.
   return value.replace(/[&<>\u0000-\u001f\u007f]/g, " ").slice(0, 160).trim();
@@ -90,23 +94,35 @@ Deno.serve(async (request) => {
     console.error("Could not check for an existing invitation.", pendingError);
     return response(500, "Could not check the invitation status. Try again.");
   }
-  if (pendingInvitation?.id && pendingInvitation.auth_invite_id) {
-    const { error: bindError } = await admin.rpc("bind_team_invitation_user", {
-      target_invitation: pendingInvitation.id,
-      target_user: pendingInvitation.auth_invite_id,
-    });
-    if (bindError) {
-      console.error("Could not finish binding an existing invite.", bindError);
-      return response(503, "The invitation email was already sent, but event access is still being finalized. Retry shortly.");
-    }
-    return new Response(JSON.stringify({ ok: true, alreadySent: true }), { status: 200, headers: corsHeaders });
-  }
+
   if (pendingInvitation) {
-    const { data: boundUserId, error: recoveryError } = await admin.rpc("bind_pending_team_invitation", {
+    const { data: existingAccount, error: existingAccountError } = await admin.rpc("accept_team_invitation_for_existing_user", {
       target_invitation: pendingInvitation.id,
     });
-    if (recoveryError) {
-      console.error("Could not recover the pending Auth invite identity.", recoveryError);
+    if (existingAccountError) {
+      console.error("Could not check for an existing account.", existingAccountError);
+      return response(503, "Could not check or add the existing account. Retry shortly.");
+    }
+    if (existingAccount === "accepted") return result("existing-account-added", false, email);
+    if (existingAccount === "unconfirmed" && !pendingInvitation.auth_invite_id) {
+      return response(409, "This email already has an unconfirmed EventOps account. Ask them to confirm that account's email before adding them to this event.");
+    }
+    if (pendingInvitation.auth_invite_id) {
+      const { error } = await admin.rpc("bind_team_invitation_user", {
+        target_invitation: pendingInvitation.id,
+        target_user: pendingInvitation.auth_invite_id,
+      });
+      if (error) {
+        console.error("Could not finish binding an existing invite.", error);
+        return response(503, "The invitation was previously sent, but event access is still being finalized. Retry shortly.");
+      }
+      return result("invitation-pending-email-not-resent", false, email);
+    }
+    const { data: boundUserId, error } = await admin.rpc("bind_pending_team_invitation", {
+      target_invitation: pendingInvitation.id,
+    });
+    if (error) {
+      console.error("Could not recover the pending Auth invite identity.", error);
       return response(503, "The invitation is still being processed. Try again shortly.");
     }
     if (boundUserId) {
@@ -116,9 +132,9 @@ Deno.serve(async (request) => {
       });
       if (bindError) {
         console.error("Could not finish binding a recovered invite.", bindError);
-        return response(503, "The invitation email was already sent, but event access is still being finalized. Retry shortly.");
+        return response(503, "The invitation was previously sent, but event access is still being finalized. Retry shortly.");
       }
-      return new Response(JSON.stringify({ ok: true, alreadySent: true }), { status: 200, headers: corsHeaders });
+      return result("invitation-pending-email-not-resent", false, email);
     }
     return response(503, "An invitation is still being processed. Please wait a few minutes and try again; contact your administrator if this continues.");
   }
@@ -130,10 +146,26 @@ Deno.serve(async (request) => {
   });
   if (insertError || !invitationId) {
     if (insertError?.code === "23505") {
-      return new Response(JSON.stringify({ ok: true, alreadySent: true }), { status: 200, headers: corsHeaders });
+      return response(409, "An invitation is already pending for this email. Refresh the team list and retry.");
     }
     console.error("Could not prepare team invitation.", insertError);
     return response(insertError?.code === "P0001" ? 403 : 500, insertError?.message ?? "Could not prepare the invitation. Try again.");
+  }
+
+  const { data: existingAccount, error: existingAccountError } = await admin.rpc("accept_team_invitation_for_existing_user", {
+    target_invitation: invitationId,
+  });
+  if (existingAccountError) {
+    console.error("Could not check for an existing account.", existingAccountError);
+    const { error: cleanupError } = await admin.rpc("remove_unbound_team_invitation", { target_invitation: invitationId });
+    if (cleanupError) console.error("Could not clean up the invitation record.", cleanupError);
+    return response(503, "Could not check or add the existing account. Retry shortly.");
+  }
+  if (existingAccount === "accepted") return result("existing-account-added", false, email);
+  if (existingAccount === "unconfirmed") {
+    const { error: cleanupError } = await admin.rpc("remove_unbound_team_invitation", { target_invitation: invitationId });
+    if (cleanupError) console.error("Could not clean up the unconfirmed account invitation.", cleanupError);
+    return response(409, "This email already has an unconfirmed EventOps account. Ask them to confirm that account's email before adding them to this event.");
   }
 
   const inviterName = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email ?? "Your event organizer");
@@ -154,9 +186,9 @@ Deno.serve(async (request) => {
     console.error("Supabase Auth could not send the invitation.", inviteError);
     const authMessage = inviteError?.message ?? "Supabase Auth could not send the invitation email.";
     if (/already (?:been )?registered|already exists/i.test(authMessage)) {
-      return response(409, "This email already has an EventOps account. Ask them to sign in instead; account invitations are for new accounts.");
+      return response(409, "This email already has an EventOps account. Refresh the team list and retry; a confirmed account will be added directly without another email.");
     }
-    return response(400, authMessage);
+    return response(400, `Supabase Auth could not send the invitation email. Check the project's Auth SMTP/email configuration. ${authMessage}`);
   }
 
   const { error: accessError } = await admin.rpc("bind_team_invitation_user", {
@@ -168,5 +200,5 @@ Deno.serve(async (request) => {
     return response(503, "The invitation email was sent, but event access is still being finalized. Retry shortly.");
   }
 
-  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsHeaders });
+  return result("invitation-sent", true, email);
 });
